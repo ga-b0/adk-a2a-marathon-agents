@@ -245,7 +245,7 @@
         heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY,
       },
       label: {
-        text, font: "600 13px system-ui, sans-serif", fillColor: C.Color.WHITE,
+        text, show: true, font: "600 13px system-ui, sans-serif", fillColor: C.Color.WHITE,
         showBackground: true, backgroundColor: C.Color.fromCssColorString("#0b0e13").withAlpha(0.75),
         pixelOffset: new C.Cartesian2(0, -14), verticalOrigin: C.VerticalOrigin.BOTTOM,
         heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY,
@@ -255,6 +255,32 @@
     e.markerInfo = info;
     return e;
   }
+
+  // Labels close together (the historic center, a water station and a traffic
+  // control at the same km) pile up. A few times a second, hide each label that
+  // would cover a more important one: start > landmarks > medical > the rest
+  // (the order of their display distance). The dots stay and are clickable.
+  let declutterAt = 0;
+  viewer.scene.postRender.addEventListener(() => {
+    const now = performance.now();
+    if (now - declutterAt < 200) return;
+    declutterAt = now;
+    const cam = viewer.camera.positionWC;
+    const items = viewer.entities.values.filter((e) => e.label)
+      .map((e) => ({ e, prio: e.label.distanceDisplayCondition.getValue().far }))
+      .sort((a, b) => b.prio - a.prio);
+    const placed = [];
+    for (const { e, prio } of items) {
+      const pos = e.position.getValue(viewer.clock.currentTime);
+      const xy = pos && C.Cartesian3.distance(cam, pos) <= prio && C.SceneTransforms.worldToWindowCoordinates(viewer.scene, pos);
+      if (!xy) continue; // off screen or too far: Cesium hides it anyway
+      const w = e.label.text.getValue().length * 7.2 + 12;
+      const box = { x0: xy.x - w / 2, x1: xy.x + w / 2, y0: xy.y - 36, y1: xy.y - 12 };
+      const hit = placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0);
+      if (e.label.show.getValue() === hit) e.label.show = !hit;
+      if (!hit) placed.push(box);
+    }
+  });
 
   function drawRoute() {
     viewer.entities.removeAll();
@@ -748,12 +774,13 @@
     const info = {};
     let m;
     if ((m = last(/(\d{1,3}(?:[.,]\d+)?)\s*\/\s*100/g))) info.score = toNumber(m[1]);
-    if ((m = last(/Evaluaci[oó]n\s*\d+\s*\|\s*(\d{1,3}(?:\.\d+)?)/g))) info.score = Number(m[1]); // rounds table: last round wins
-    if ((m = last(/Estado:?\s*(No aprobado|NO APROBADO|APROBADO|Aprobado|REPROBADO|Reprobado)/g))) info.status = m[1];
-    if ((m = last(/Preparaci[oó]n:?\s*(\d{1,3})\s*%/gi))) info.readiness = Number(m[1]);
-    const money = String.raw`((?:USD\s*)?\$?\s*[\d.,]+\s*(?:millones|M|mil|k|K)?(?:\s*USD)?)`;
-    if ((m = new RegExp(String.raw`Presupuesto[^:\n]*:\s*` + money, "i").exec(text))) info.budget = m[1].trim();
-    if ((m = new RegExp(String.raw`Ingresos[^:\n]*:\s*` + money, "i").exec(text))) info.revenue = m[1].trim();
+    // Rounds table (| Evaluación 2 | 83.75 | …, | Inicial | 61.25 | …, | Revisión 1 | 23.00* | …): last round wins.
+    if ((m = last(/^\|\s*(?:Evaluaci[oó]n|Revisi[oó]n|Ronda|Iteraci[oó]n|Inicial|Final)[^|\n]*\|\s*(\d{1,3}(?:\.\d+)?)\*?\s*\|/gim))) info.score = Number(m[1]);
+    if ((m = last(/Estado:?\s*(No aprobado|Aprobado con condiciones|Aprobaci[oó]n condicionada|Condicionado|Aprobado|Reprobado|Listo)/gi))) info.status = m[1];
+    if ((m = last(/Preparaci[oó]n:?\s*(\d{1,3})\s*%/gi)) || (m = last(/(\d{1,3})\s*%\s*de\s*preparaci[oó]n/gi))) info.readiness = Number(m[1]);
+    const money = String.raw`((?:USD\s*)?\$?\s*\d(?:[\d.,]*\d)?\s*(?:millones|M|mil|k|K)?(?:\s*USD)?)`;
+    if ((m = new RegExp(String.raw`Presupuesto[^\n$\d]{0,30}?` + money, "i").exec(text))) info.budget = m[1].trim();
+    if ((m = new RegExp(String.raw`Ingresos[^\n$\d]{0,30}?` + money, "i").exec(text))) info.revenue = m[1].trim();
     if ((m = /([\d.,]{3,})\s*corredores/i.exec(text))) info.runners = toNumber(m[1]);
     if ((m = /([\d.,]+)\s*(?:polic[ií]as|agentes|oficiales)/i.exec(text))) info.agents = toNumber(m[1]);
     if ((m = /([\d.,]+)\s*voluntarios/i.exec(text))) info.volunteers = toNumber(m[1]);
@@ -770,7 +797,7 @@
     const chips = [];
     const chip = (value, label, cls = "") => chips.push(el("div", { class: `chip ${cls}` }, el("b", {}, value), el("span", {}, label)));
     if (i.score !== undefined) chip(`${i.score}/100`, "puntaje del Evaluator", i.score >= 75 ? "ok" : i.score >= 60 ? "warn" : "bad");
-    if (i.status) chip(i.status, "estado", /no|repro/i.test(i.status) ? "bad" : "ok");
+    if (i.status) chip(i.status, "estado", /^no|repro/i.test(i.status) ? "bad" : /condici/i.test(i.status) ? "warn" : "ok");
     if (i.readiness !== undefined) chip(`${i.readiness} %`, "preparación (Simulator)", i.readiness >= 90 ? "ok" : "warn");
     if (i.budget) chip(i.budget, "presupuesto");
     if (i.revenue) chip(i.revenue, "ingresos proyectados");
@@ -813,12 +840,21 @@
 
   async function loadPlan() {
     // The sample plan only goes with the sample route (the published demo).
-    const usingSample = $("route-subtitle").textContent.includes("sample-san-salvador");
-    const urls = params.get("plan") ? [params.get("plan")] : ["data/plan.md", ...(usingSample ? ["data/sample-plan.md"] : [])];
+    // Each route keeps its own plan: data/route.geojson ↔ data/plan.md, a
+    // published city ↔ its .md, the sample ↔ sample-plan.md.
+    const entry = published.find((c) => c.route === currentRouteUrl);
+    const own = currentRouteUrl === "data/route.geojson" ? "data/plan.md"
+      : currentRouteUrl === "data/sample-san-salvador.geojson" ? "data/sample-plan.md"
+      : entry ? entry.plan : null;
+    const urls = params.get("plan") ? [params.get("plan")] : own ? [own] : [];
     for (const url of urls) {
       try {
         const res = await fetch(url, { cache: "no-store" });
-        if (res.ok) { setPlan(await res.text(), url); return; }
+        if (!res.ok) continue;
+        const text = await res.text();
+        if (url === "data/plan.md") seen.plan = text;
+        setPlan(text, url);
+        return;
       } catch (err) {
         console.warn("No plan:", err);
       }
@@ -842,12 +878,19 @@
 
   async function loadInitial() {
     const fromParam = params.get("route");
-    const candidates = fromParam ? [fromParam] : ["data/route.geojson", "data/sample-san-salvador.geojson"];
+    // Live file from send_request.py, else the latest published city, else the sample.
+    const latest = !fromParam && published.length ? published[published.length - 1] : null;
+    const candidates = fromParam ? [fromParam]
+      : ["data/route.geojson", ...(latest ? [latest.route] : []), "data/sample-san-salvador.geojson"];
     for (const url of candidates) {
       try {
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) continue;
-        await setRoute(await res.json(), url);
+        const text = await res.text();
+        if (url === "data/route.geojson") seen.route = text;
+        await setRoute(JSON.parse(text), url);
+        currentRouteUrl = url;
+        $("city-select").value = url;
         return;
       } catch (err) {
         console.warn(`Could not load ${url}:`, err);
@@ -880,28 +923,33 @@
   // when the agents finish. Check every few seconds and redraw when they change,
   // so a new request (another city) shows up by itself.
   const seen = { route: null, plan: null };
+  // seen.* holds the text already shown from data/route.geojson and data/plan.md
+  // (loadInitial / loadPlan fill it in), so only a real change redraws.
   async function fetchIfChanged(url, key) {
     try {
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) return null;
       const text = await res.text();
       if (text === seen[key]) return null;
-      const first = seen[key] === null;
       seen[key] = text;
-      return { text, first };
+      return text;
     } catch { return null; }
   }
   async function poll() {
-    if (!params.get("route")) {
-      const r = await fetchIfChanged("data/route.geojson", "route");
-      if (r && !(r.first && route && $("route-subtitle").textContent.includes("data/route.geojson"))) {
-        try { await setRoute(JSON.parse(r.text), "data/route.geojson (actualizado)"); } catch (err) { console.warn(err); }
-      }
+    if (params.get("route")) return; // a fixed route (published city or ?route=) does not follow the live files
+    const r = await fetchIfChanged("data/route.geojson", "route");
+    if (r) {
+      // A new route: drop a plan that belongs to another route until its own plan.md arrives.
+      if (plan && plan.label !== "data/plan.md") { plan = null; renderHud(); }
+      try {
+        await setRoute(JSON.parse(r), "data/route.geojson (actualizado)");
+        currentRouteUrl = "data/route.geojson";
+        $("city-select").value = currentRouteUrl;
+      } catch (err) { console.warn(err); }
     }
-    if (!params.get("plan")) {
-      const p = await fetchIfChanged("data/plan.md", "plan");
-      if (p && !(p.first && plan)) setPlan(p.text, "data/plan.md");
-    }
+    if (currentRouteUrl !== "data/route.geojson") return; // plan.md goes with the live route only
+    const p = await fetchIfChanged("data/plan.md", "plan");
+    if (p) setPlan(p, "data/plan.md");
   }
 
   // ---------------------------------------------------------------- tokens
@@ -920,8 +968,36 @@
     location.search = params.toString();
   });
 
+  // ---------------------------------------------------------------- published cities
+  // scripts/publish_route.py copies a generated route + plan into
+  // data/published/ and lists it in index.json; once pushed, GitHub Pages
+  // serves them, so the public viewer can show every city that was planned.
+  let published = [];
+  let currentRouteUrl = null;
+  async function loadPublished() {
+    try {
+      const res = await fetch("data/published/index.json", { cache: "no-store" });
+      if (res.ok) published = (await res.json()).cities || [];
+    } catch { /* no published cities */ }
+    const options = [
+      ["data/route.geojson", "Última ruta generada (en vivo)"],
+      ...published.map((c) => [c.route, c.title]),
+      ["data/sample-san-salvador.geojson", "San Salvador (ejemplo)"],
+    ];
+    $("city-select").replaceChildren(...options.map(([value, text]) => el("option", { value }, text)));
+  }
+  $("city-select").addEventListener("change", (e) => {
+    const url = e.target.value;
+    params.delete("plan");
+    if (url === "data/route.geojson") params.delete("route"); else params.set("route", url);
+    const entry = published.find((c) => c.route === url);
+    if (entry && entry.plan) params.set("plan", entry.plan);
+    if (url === "data/sample-san-salvador.geojson") params.set("plan", "data/sample-plan.md");
+    location.search = params.toString();
+  });
+
   // ---------------------------------------------------------------- go
   setupScene();
-  loadInitial().then(loadPlan).then(() => setInterval(poll, 3000));
+  loadPublished().then(loadInitial).then(loadPlan).then(() => setInterval(poll, 3000));
   window.maratonViewer = { viewer, get route() { return route; }, sim }; // handy in the console
 })();

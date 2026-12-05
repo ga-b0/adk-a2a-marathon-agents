@@ -414,3 +414,8 @@ El visor muestra la ruta, puestos de agua, carpas médicas, controles de tráfic
 presupuesto y el plan completo, el perfil de altimetría, Street View al hacer
 clic y una simulación de corredores. Para la ciudad fotorrealista en 3D pega un
 token gratis de [Cesium ion](https://ion.cesium.com/tokens) en «Tokens».
+
+El visor local se actualiza solo con cada pedido. Para que una ciudad aparezca
+también en el visor público (GitHub Pages, workflow `viewer-pages`), publícala:
+`uv run python scripts/publish_route.py "Tegucigalpa" --push`. Copia la ruta y el
+plan a `viewer/data/published/`, los sube y la ciudad sale en el selector «Ciudad».
