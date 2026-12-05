@@ -11,6 +11,7 @@ from google.adk.agents import LlmAgent
 from .config import AGENT_NAME, AGENT_DESCRIPTION, MODEL, OUTPUT_SCHEMA
 from .prompts import INSTRUCTION
 from .tools import get_tools
+from .route_output import stash_route_geojson
 from ..services.memory_manager import auto_save_memories
 
 # Initialize Vertex AI
@@ -31,6 +32,8 @@ agent_kwargs = dict(
         thinking_config=ThinkingConfig(thinking_budget=2048),
     ),
     after_agent_callback=auto_save_memories,
+    # Not in the codelab: route GeoJSON goes to the client, not to the model.
+    after_tool_callback=stash_route_geojson,
 )
 
 if OUTPUT_SCHEMA is not None:

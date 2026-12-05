@@ -1,0 +1,98 @@
+{
+  "_about": "Verified landmark coordinates used by ROUTE_ENGINE=osm. Landmarks not listed here are looked up in OpenStreetMap (Nominatim). To add a city, add an entry under 'cities' keyed by its normalized name (lowercase, no accents), the same key as CITY_CENTERS in tools.py.",
+  "cities": {
+    "san salvador": {
+      "start_finish": "Plaza Gerardo Barrios",
+      "landmarks": [
+        {
+          "name": "Plaza Gerardo Barrios",
+          "aliases": ["plaza gerardo barrios", "plaza civica", "plaza civica gerardo barrios"],
+          "lat": 13.6975995, "lng": -89.191151,
+          "address": "San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Plaza%20Gerardo%20Barrios&query_place_id=ChIJE-JAkekwY48RnwdovadgSX0",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Plaza Libertad",
+          "aliases": ["plaza libertad", "centro historico", "centro historico de san salvador", "monumento a los proceres"],
+          "lat": 13.6974434, "lng": -89.18941,
+          "address": "4a Calle Poniente, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Plaza%20Libertad&query_place_id=ChIJ94ucC8IwY48RHty11M5xHeY",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Catedral Metropolitana de San Salvador",
+          "aliases": ["catedral metropolitana", "catedral metropolitana de san salvador", "catedral de san salvador", "catedral"],
+          "lat": 13.698274, "lng": -89.1911126,
+          "address": "2a Calle Oriente, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Catedral%20Metropolitana%20de%20San%20Salvador&query_place_id=ChIJA1w3iukwY48RURXXzd7LWjw",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Palacio Nacional de El Salvador",
+          "aliases": ["palacio nacional", "palacio nacional de el salvador"],
+          "lat": 13.697743, "lng": -89.1921715,
+          "address": "4a Calle Poniente, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Palacio%20Nacional%20de%20El%20Salvador&query_place_id=ChIJB6oodukwY48RPka5tACXOm8",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Teatro Nacional de San Salvador",
+          "aliases": ["teatro nacional", "teatro nacional de san salvador", "teatro nacional de el salvador"],
+          "lat": 13.6986644, "lng": -89.1903989,
+          "address": "Calle Delgado & 2a Avenida Sur, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Teatro%20Nacional%20de%20San%20Salvador&query_place_id=ChIJwygr9ukwY48RSZakc--tC1Y",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Monumento al Divino Salvador del Mundo",
+          "aliases": ["monumento al divino salvador del mundo", "divino salvador del mundo", "salvador del mundo", "plaza salvador del mundo", "plaza las americas"],
+          "lat": 13.7013266, "lng": -89.2244339,
+          "address": "Paseo General Escalón & Alameda Franklin Delano Roosevelt, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Monumento%20al%20Divino%20Salvador%20del%20Mundo&query_place_id=ChIJLa6sDkEwY48R-zp_HEEQvfM",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Estadio Cuscatlán",
+          "aliases": ["estadio cuscatlan", "cuscatlan stadium"],
+          "lat": 13.6810957, "lng": -89.222374,
+          "address": "Calle Antigua a Huizúcar, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Estadio%20Cuscatl%C3%A1n&query_place_id=ChIJ38egUrMxY48RjOKFSK163uU",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Redondel Masferrer",
+          "aliases": ["redondel masferrer", "plaza masferrer", "masferrer", "centro comercial masferrer"],
+          "lat": 13.7030449, "lng": -89.2484092,
+          "address": "Redondel Masferrer, Paseo General Escalón, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Centro%20Comercial%20Masferrer&query_place_id=ChIJcztxuN8vY48RkygNKLVB8pU",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Hospital Nacional Rosales",
+          "aliases": ["hospital rosales", "hospital nacional rosales"],
+          "lat": 13.7003452, "lng": -89.2060769,
+          "address": "25 Avenida Norte y Alameda Franklin Delano Roosevelt, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Hospital%20Nacional%20Rosales&query_place_id=ChIJqX8uT_QwY48RQWhzX5wvxx4",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Hospital de Diagnóstico Escalón",
+          "aliases": ["hospital de diagnostico", "hospital de diagnostico escalon"],
+          "lat": 13.7040081, "lng": -89.2471951,
+          "address": "Villavicencio Plaza, Paseo General Escalón, San Salvador, El Salvador",
+          "maps_url": "https://www.google.com/maps/search/?api=1&query=Hospital%20de%20Diagn%C3%B3stico%20%7C%20Colonia%20Escal%C3%B3n&query_place_id=ChIJHbx3998vY48R6jYl4jm3N5k",
+          "source": "Google Maps via Apify (compass/crawler-google-places), 2026-12-05"
+        },
+        {
+          "name": "Parque Cuscatlán",
+          "aliases": ["parque cuscatlan"],
+          "lat": 13.698802, "lng": -89.206713,
+          "address": "San Salvador, El Salvador",
+          "maps_url": "https://www.openstreetmap.org/search?query=Parque%20Cuscatl%C3%A1n%2C%20San%20Salvador",
+          "source": "OpenStreetMap (Nominatim), 2026-12-05"
+        }
+      ]
+    }
+  }
+}

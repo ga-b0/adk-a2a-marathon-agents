@@ -31,7 +31,13 @@ def create_marathon_planner_server():
         session_service=InMemorySessionService(),
     )
 
-    executor = A2aAgentExecutor(runner=runner, config=A2aAgentExecutorConfig())
+    # Not in the codelab: also publish the route GeoJSON as a `marathon_route`
+    # artifact (DataPart) for the 3D viewer. See route_artifact.py.
+    from .route_artifact import route_artifact_interceptor
+    executor = A2aAgentExecutor(
+        runner=runner,
+        config=A2aAgentExecutorConfig(execute_interceptors=[route_artifact_interceptor()]),
+    )
     handler = DefaultRequestHandler(agent_executor=executor, task_store=InMemoryTaskStore())
 
     card = create_marathon_planner_card()

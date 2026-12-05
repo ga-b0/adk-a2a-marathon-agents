@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor 3D de la maratón</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+  <!-- Optional and gitignored: copy config.example.js to config.js to set the tokens. -->
+  <script src="config.js" onerror="void 0"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <header>
+      <h1 id="route-title">Visor 3D de la maratón</h1>
+      <p id="route-subtitle" class="muted">Cargando ruta…</p>
+    </header>
+
+    <section id="stats" class="stats" aria-live="polite"></section>
+
+    <section>
+      <h2>Escena</h2>
+      <label class="row">
+        <span>Vista de la ciudad</span>
+        <select id="scene-select">
+          <option value="google">Fotorrealista 3D (Google)</option>
+          <option value="osm3d">Edificios OSM + relieve</option>
+          <option value="flat">Mapa plano (sin token)</option>
+        </select>
+      </label>
+      <p id="scene-note" class="muted small"></p>
+      <div class="buttons">
+        <button id="btn-overview" type="button">Vista general</button>
+        <button id="btn-fly" type="button">Recorrido aéreo</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Simulación de corredores</h2>
+      <div class="grid2">
+        <label>Corredores<input id="sim-runners" type="number" min="100" max="60000" step="100" value="10000"></label>
+        <label>Hora de salida<input id="sim-start" type="time" value="04:30"></label>
+        <label>Tiempo mediano<input id="sim-median" type="time" value="04:45" title="Tiempo de meta del corredor mediano (h:mm)"></label>
+        <label>Velocidad
+          <select id="sim-speed">
+            <option value="60">60×</option>
+            <option value="300" selected>300×</option>
+            <option value="900">900×</option>
+            <option value="1800">1800×</option>
+          </select>
+        </label>
+      </div>
+      <div class="buttons">
+        <button id="btn-play" type="button" class="primary">▶ Iniciar</button>
+        <button id="btn-reset" type="button">Reiniciar</button>
+        <select id="follow-select" aria-label="Cámara">
+          <option value="none">Cámara libre</option>
+          <option value="leader">Seguir al líder</option>
+          <option value="last">Seguir al último</option>
+        </select>
+      </div>
+      <input id="sim-clock" type="range" min="0" max="28800" step="10" value="0" aria-label="Tiempo de carrera">
+      <div id="sim-stats" class="sim-stats" aria-live="polite"></div>
+    </section>
+
+    <section>
+      <h2>Puntos de interés</h2>
+      <ol id="landmarks" class="landmarks"></ol>
+    </section>
+
+    <section>
+      <h2>Ruta</h2>
+      <p class="small">Se carga <code>data/route.geojson</code> (lo guarda
+        <code>send_request.py --save-geojson</code>) o, si no existe, la ruta de ejemplo.
+        El plan del agente se lee de <code>data/plan.md</code>. También puedes soltar aquí un GeoJSON o un plan (.md).</p>
+      <label class="file"><input id="file-input" type="file" accept=".geojson,.json,.md,.txt,application/geo+json,application/json,text/markdown"> Abrir GeoJSON o plan…</label>
+    </section>
+
+    <details>
+      <summary>Tokens (opcional)</summary>
+      <p class="small">Se guardan solo en este navegador. Con un token gratis de
+        <a href="https://ion.cesium.com/tokens" target="_blank" rel="noopener">Cesium ion</a>
+        ya tienes la ciudad fotorrealista y los edificios. La clave de Google
+        (<a href="https://developers.google.com/maps/documentation/tile/3d-tiles" target="_blank" rel="noopener">Map Tiles API</a>)
+        es una alternativa.</p>
+      <label>Cesium ion token<input id="tok-ion" type="password" autocomplete="off"></label>
+      <label>Google Maps API key<input id="tok-google" type="password" autocomplete="off"></label>
+      <div class="buttons">
+        <button id="tok-save" type="button">Guardar y recargar</button>
+        <button id="tok-clear" type="button">Borrar</button>
+      </div>
+    </details>
+
+    <footer id="attribution" class="muted small"></footer>
+  </aside>
+
+  <main id="main">
+    <div id="cesium"></div>
+    <div id="hud" class="hud" hidden>
+      <div id="hud-chips" class="chips"></div>
+      <button id="hud-toggle" type="button">Ver plan completo</button>
+      <article id="hud-plan" class="plan" hidden></article>
+    </div>
+    <div id="pick-card" class="card" hidden></div>
+    <div id="drop-hint" hidden>Suelta el GeoJSON para cargar la ruta</div>
+    <section id="profile" aria-label="Perfil de altimetría">
+      <svg id="profile-svg" viewBox="0 0 1000 170" preserveAspectRatio="none" role="img"></svg>
+      <div id="profile-tip" class="tip" hidden></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ import vertexai
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
 from a2a.server.tasks import TaskUpdater
-from a2a.types import TaskState, TextPart, UnsupportedOperationError
+from a2a.types import DataPart, TaskState, TextPart, UnsupportedOperationError
 from a2a.utils import new_agent_text_message
 from a2a.utils.errors import ServerError
 from google.adk import Runner
@@ -19,6 +19,8 @@ from google.genai import types
 
 from ..services.memory_manager import create_memory_service
 from ..services.session_manager import SessionManager, create_session_service
+from ..agent.route_output import ROUTE_ARTIFACT_NAME
+from .route_artifact import route_from_adk_event
 
 
 class MarathonPlannerExecutor(AgentExecutor):
@@ -103,6 +105,7 @@ class MarathonPlannerExecutor(AgentExecutor):
             content = types.Content(role="user", parts=[types.Part(text=request_data)])
 
             final_event = None
+            route_geojson = None  # Not in the codelab: the route for the 3D viewer
             async for event in self.runner.run_async(
                 session_id=session_id, user_id=user_id, new_message=content,
                 run_config=RunConfig(
@@ -111,12 +114,15 @@ class MarathonPlannerExecutor(AgentExecutor):
                     context_window_compression=ContextWindowCompressionConfig(),
                 )
             ):
+                route_geojson = route_from_adk_event(event) or route_geojson
                 if event.is_final_response():
                     final_event = event
 
             if final_event and final_event.content and final_event.content.parts:
                 text = "".join(p.text for p in final_event.content.parts if hasattr(p, "text") and p.text)
                 if text:
+                    if route_geojson:
+                        await updater.add_artifact([DataPart(data=route_geojson)], name=ROUTE_ARTIFACT_NAME)
                     await updater.add_artifact([TextPart(text=text)], name="marathon_plan")
                     await updater.complete()
                     return

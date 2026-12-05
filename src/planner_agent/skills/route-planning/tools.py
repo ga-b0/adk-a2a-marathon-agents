@@ -16,12 +16,20 @@ so the Planner has a real tool to call:
 
 It is intentionally simple: a good extra exercise is replacing the synthetic
 network with real data (OpenStreetMap, Google Maps Routes API, etc.).
+
+Real streets: with ROUTE_ENGINE=osm the same tool draws the course on the real
+OpenStreetMap street network instead, through the real landmark positions, with
+an elevation profile (see real_route.py). If those services fail, it falls back
+to the synthetic grid and says so in the summary.
 """
 
 from __future__ import annotations
 
 import heapq
+import importlib.util
 import math
+import os
+import pathlib
 import re
 import unicodedata
 from typing import Any
@@ -195,6 +203,48 @@ def plan_marathon_route(
 
     Args:
         city: City where the marathon takes place (e.g. "San Salvador").
+        landmarks: Landmark names the route should pass (optional), e.g.
+            ["Catedral Metropolitana", "Estadio Cuscatlán"].
+        theme: "scenic" (wider loop past landmarks) or "fast" (compact, flatter loop).
+        start_lat: Optional latitude of the start/finish line.
+        start_lng: Optional longitude of the start/finish line.
+        water_interval_km: Distance between water stations. 5 km is the usual
+            standard; use 2.5 km for hot or tropical cities.
+
+    Returns:
+        dict with route_engine ("osm" = real streets, "synthetic" = made-up
+        grid), distance_km, distance_miles, waypoints, summary,
+        water_station_km and medical_tent_km (the km mark of each station),
+        landmark_km (km mark of each landmark, real streets only), elevation
+        (climb and altitude, real streets only), location_source and a GeoJSON
+        FeatureCollection under "geojson".
+    """
+    engine = os.environ.get("ROUTE_ENGINE", "synthetic").strip().lower()
+    if engine in ("osm", "real", "osrm"):
+        try:
+            return _plan_real_route(city, landmarks, theme, start_lat, start_lng, water_interval_km)
+        except Exception as exc:  # network down, no route... never leave the Planner without a route
+            route = _plan_synthetic_route(city, landmarks, theme, start_lat, start_lng, water_interval_km)
+            route["summary"] = (
+                f"WARNING: the real-street route failed ({exc}); this one uses the synthetic grid. "
+                + route["summary"]
+            )
+            return route
+    return _plan_synthetic_route(city, landmarks, theme, start_lat, start_lng, water_interval_km)
+
+
+def _plan_synthetic_route(
+    city: str,
+    landmarks: list[str] | None = None,
+    theme: str = "scenic",
+    start_lat: float | None = None,
+    start_lng: float | None = None,
+    water_interval_km: float = 5.0,
+) -> dict[str, Any]:
+    """Generate a certified 42.195 km (26.2 mi) marathon loop on a synthetic grid.
+
+    Args:
+        city: City where the marathon takes place (e.g. "San Salvador").
         landmarks: Ordered landmark names the route should pass (optional).
         theme: "scenic" (wider loop past landmarks) or "fast" (compact, flatter loop).
         start_lat: Optional latitude of the start/finish line.
@@ -266,6 +316,7 @@ def plan_marathon_route(
                 "distance_km": round(total_km, 3),
                 "distance_miles": round(total_km / KM_PER_MILE, 2),
                 "theme": theme,
+                "route_engine": "synthetic",
             },
         },
         _point_feature(center, kind="start_finish", name="Start / Finish line"),
@@ -299,6 +350,7 @@ def plan_marathon_route(
         )
 
     return {
+        "route_engine": "synthetic",
         "city": city,
         "location_source": location_source,
         "theme": theme,
@@ -353,3 +405,102 @@ def add_medical_tents(line_coordinates: list[list[float]], interval_km: float = 
              for km, p in pts if km < MARATHON_KM - 0.5]
     feats.append(_point_feature(line[-1], kind="medical_tent", name="Medical tent at finish", km=MARATHON_KM))
     return {"type": "FeatureCollection", "features": feats}
+
+
+# ---------------------------------------------------------------------------
+# Real streets (ROUTE_ENGINE=osm)
+# ---------------------------------------------------------------------------
+
+def _load_real_route_module():
+    # Loaded by path, like this file (the skill folder has a hyphen in its name).
+    path = pathlib.Path(__file__).with_name("real_route.py")
+    spec = importlib.util.spec_from_file_location("route_planning_real_route", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _plan_real_route(
+    city: str,
+    landmarks: list[str] | None,
+    theme: str,
+    start_lat: float | None,
+    start_lng: float | None,
+    water_interval_km: float,
+) -> dict[str, Any]:
+    real = _load_real_route_module()
+    landmarks = [l for l in (landmarks or []) if l and l.strip()]
+    matched, center = resolve_city(city)
+    start = (float(start_lat), float(start_lng)) if start_lat is not None and start_lng is not None else None
+    built = real.build_real_route(city, matched, center if matched else None, landmarks, start=start)
+
+    line = built["line"]
+    total_km = sum(_haversine_km(a, b) for a, b in zip(line, line[1:]))
+    line_lnglat = [[p[1], p[0]] for p in line]
+
+    features: list[dict[str, Any]] = [
+        {
+            "type": "Feature",
+            "geometry": {"type": "LineString", "coordinates": [[round(x, 6), round(y, 6)] for x, y in line_lnglat]},
+            "properties": {
+                "name": f"{city} Marathon route",
+                "distance_km": round(total_km, 3),
+                "distance_miles": round(total_km / KM_PER_MILE, 2),
+                "theme": theme,
+                "route_engine": "osm",
+                "routing_profile": built["profile"],
+                "out_and_back_km": built["out_and_back_km"],
+                "elevation": built["elevation"],
+                "elevation_profile": built["elevation_profile"],
+                "attribution": built["attribution"],
+            },
+        },
+        _point_feature(built["start"], kind="start_finish", name=built["start_name"], km=0.0),
+    ]
+    for order, lm in enumerate(built["landmarks"], start=1):
+        features.append(_point_feature(
+            (lm["lat"], lm["lng"]), kind="landmark", name=lm["name"], order=order, km=lm["km"],
+            offset_m=lm["offset_m"], source=lm["source"], address=lm.get("address"),
+            maps_url=lm.get("maps_url"),
+        ))
+
+    water = add_water_stations(line_coordinates=line_lnglat, interval_km=water_interval_km)
+    medical = add_medical_tents(line_coordinates=line_lnglat)
+    features.extend(water["features"])
+    features.extend(medical["features"])
+
+    landmark_km = [{"name": lm["name"], "km": lm["km"], "meters_from_route": lm["offset_m"]}
+                   for lm in built["landmarks"]]
+    passes = ", ".join(f"{lm['name']} (km {lm['km']:g})" for lm in built["landmarks"]) or "no named landmarks"
+    elev = built["elevation"]
+    summary = (
+        f"Certified {MARATHON_KM} km (26.2 mile) course on the real streets of {city} "
+        f"(OpenStreetMap, {built['profile']} network), start and finish at {built['start_name']}. "
+        f"It passes {passes}. "
+        f"{len(water['features'])} water stations and {len(medical['features'])} medical tents. "
+    )
+    if elev:
+        summary += (f"Elevation: +{elev['gain_m']} m / -{elev['loss_m']} m of climb, between "
+                    f"{elev['min_m']} m and {elev['max_m']} m above sea level. ")
+    summary += " ".join(built["notes"])
+
+    return {
+        "route_engine": "osm",
+        "city": city,
+        "location_source": built["location_source"],
+        "theme": theme,
+        "distance_km": round(total_km, 3),
+        "distance_miles": round(total_km / KM_PER_MILE, 2),
+        "waypoints": ["Start line", *[lm["name"] for lm in built["landmarks"]], "Finish line"],
+        "landmark_km": landmark_km,
+        "unresolved_landmarks": built["unresolved"],
+        "dropped_landmarks": built["dropped"],
+        "out_and_back_km": built["out_and_back_km"],
+        "elevation": elev,
+        "water_stations": len(water["features"]),
+        "medical_tents": len(medical["features"]),
+        "water_station_km": [f["properties"]["km"] for f in water["features"]],
+        "medical_tent_km": [f["properties"]["km"] for f in medical["features"]],
+        "summary": summary.strip(),
+        "geojson": {"type": "FeatureCollection", "features": features},
+    }

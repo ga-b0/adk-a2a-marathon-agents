@@ -8,3 +8,8 @@ dist/
 build/
 .DS_Store
 route.geojson
+
+# 3D viewer: generated per run, and local tokens
+viewer/data/route.geojson
+viewer/data/plan.md
+viewer/config.js

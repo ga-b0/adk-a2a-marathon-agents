@@ -388,3 +388,29 @@ API: `gcloud services disable aiplatform.googleapis.com`.
 Código de los agentes adaptado del codelab de Google, publicado bajo
 [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0); contenido del codelab
 bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Visor 3D de la ruta (extra, no está en el codelab)
+
+El Planner ahora entrega la ruta también como artefacto A2A `marathon_route`
+(GeoJSON), además del texto del plan. Con `ROUTE_ENGINE=osm` la ruta va por
+**calles reales** de OpenStreetMap, pasa por la ubicación real de los lugares y
+trae perfil de altimetría (sin claves; ver `skills/route-planning/real_route.py`).
+
+```bash
+# Pestaña 1: Planner con calles reales
+ROUTE_ENGINE=osm uv run python -m src.planner_agent.runtime.local_server
+
+# Pestaña 2: pedir el plan y guardar ruta + plan para el visor
+uv run python scripts/send_request.py "Planifica una maratón en Tegucigalpa..." --save-geojson viewer/data/route.geojson
+
+# Pestaña 3: servir el visor (en Cloud Shell: Web Preview → puerto 8080)
+python -m http.server 8080 --directory viewer
+```
+
+Sin modelo (gratis): `uv run python scripts/try_route.py "San Salvador" --engine osm --landmark "Estadio Cuscatlán" --out viewer/data/route.geojson`.
+
+El visor muestra la ruta, puestos de agua, carpas médicas, controles de tráfico
+(si el plan dice cada cuántos km), un HUD con el puntaje, la preparación, el
+presupuesto y el plan completo, el perfil de altimetría, Street View al hacer
+clic y una simulación de corredores. Para la ciudad fotorrealista en 3D pega un
+token gratis de [Cesium ion](https://ion.cesium.com/tokens) en «Tokens».

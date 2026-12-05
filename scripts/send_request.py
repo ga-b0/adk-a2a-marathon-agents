@@ -8,12 +8,14 @@ Usage:
     uv run python scripts/send_request.py
     uv run python scripts/send_request.py "Plan a fast marathon in Tegucigalpa for 8,000 runners in March, budget USD 1M"
     uv run python scripts/send_request.py --url http://127.0.0.1:8089 --file examples/sample_plan.md
+    uv run python scripts/send_request.py --save-geojson viewer/data/route.geojson   # for the 3D viewer
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import pathlib
 import sys
 import time
 import uuid
@@ -65,6 +67,17 @@ def extract_text(result: dict) -> str:
     return "\n".join(chunks)
 
 
+def extract_route(result: dict) -> dict | None:
+    """The route GeoJSON from the `marathon_route` artifact (a DataPart), if any."""
+    for artifact in result.get("artifacts") or []:
+        if artifact.get("name") != "marathon_route":
+            continue
+        for part in artifact.get("parts", []):
+            if part.get("kind") == "data" and isinstance(part.get("data"), dict):
+                return part["data"]
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("prompt", nargs="?", default=None, help="Text to send to the agent")
@@ -72,6 +85,8 @@ def main() -> int:
     parser.add_argument("--file", help="Read the text to send from a file")
     parser.add_argument("--timeout", type=float, default=600.0, help="Timeout in seconds (default: 600)")
     parser.add_argument("--raw", action="store_true", help="Print the full JSON response")
+    parser.add_argument("--save-geojson", metavar="PATH",
+                        help="Save the route GeoJSON (marathon_route artifact) here, e.g. viewer/data/route.geojson")
     args = parser.parse_args()
 
     text = open(args.file, encoding="utf-8").read() if args.file else (args.prompt or DEFAULT_PROMPT)
@@ -113,6 +128,26 @@ def main() -> int:
     state = (result.get("status") or {}).get("state", "n/a")
     print(f"Task state: {state}   ({elapsed:.0f}s)\n")
     print(extract_text(result) or "(no text in the response; use --raw to see the JSON)")
+
+    route = extract_route(result)
+    if route and args.save_geojson:
+        out = pathlib.Path(args.save_geojson)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(route, ensure_ascii=False), encoding="utf-8")
+        print(f"
+✔ Route GeoJSON ({len(route.get('features', []))} features) saved to {out}")
+        plan_text = extract_text(result)
+        if plan_text:  # the 3D viewer shows it as a HUD next to the route
+            plan_out = out.with_name("plan.md")
+            plan_out.write_text(plan_text, encoding="utf-8")
+            print(f"✔ Plan text saved to {plan_out}")
+    elif route:
+        print("
+(The response includes the route GeoJSON: add --save-geojson viewer/data/route.geojson "
+              "to open it in the 3D viewer.)")
+    elif args.save_geojson:
+        print("
+! The response has no marathon_route artifact, so no GeoJSON was saved.")
     return 0 if state in ("completed", "n/a") else 1
 
 
