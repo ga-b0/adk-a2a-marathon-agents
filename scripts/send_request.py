@@ -22,9 +22,9 @@ import httpx
 
 DEFAULT_URL = "http://127.0.0.1:8084"
 DEFAULT_PROMPT = (
-    "Planifica una maratón escénica en San Pedro Sula, Honduras, el 2027-03-14 para "
-    "10,000 corredores. Presupuesto: USD 1.5M. Que pase por el Parque Central, la Catedral, "
-    "el Mercado Guamilito y el Estadio Olímpico Metropolitano, que empiece temprano para "
+    "Planifica una maratón escénica en San Salvador, El Salvador, el 2027-03-14 para "
+    "10,000 corredores. Presupuesto: USD 1.5M. Que pase por el Centro Histórico, la Catedral "
+    "Metropolitana, el Monumento al Divino Salvador del Mundo y el Estadio Cuscatlán, que empiece temprano para "
     "evitar el calor y que mantenga libre el acceso a los hospitales. Luego evalúa el plan "
     "y revisa si está listo para la simulación."
 )

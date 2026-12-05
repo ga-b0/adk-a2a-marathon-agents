@@ -14,7 +14,7 @@ def create_marathon_planner_card() -> AgentCard:
         ),
         tags=["marathon", "planning", "orchestration", "multi-agent"],
         examples=[
-            "Plan a scenic marathon through San Pedro Sula for 10,000 runners",
+            "Plan a scenic marathon through San Salvador for 10,000 runners",
             "Design a charity marathon in Tegucigalpa for October 2027",
         ],
     )

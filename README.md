@@ -117,7 +117,7 @@ Iteration: OFF · single evaluation (set PLANNER_REVISIONS=1 to turn it on)
 En otra pestaña:
 
 ```bash
-uv run python scripts/send_request.py            # pedido de ejemplo (San Pedro Sula)
+uv run python scripts/send_request.py            # pedido de ejemplo (San Salvador)
 uv run python scripts/send_request.py "Planifica una maratón rápida en Tegucigalpa para 8,000 corredores en marzo, presupuesto USD 1M"
 ```
 

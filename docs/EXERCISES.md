@@ -4,7 +4,7 @@ Para quien termina antes o quiere practicar después del taller. Ninguno es
 necesario para la demo final: el código de `main` ya funciona completo.
 
 Todos siguen el mismo hilo: **adaptar el sistema a una maratón en clima
-caluroso, como San Pedro Sula.** Se pueden hacer en cualquier orden, aunque el
+caluroso, como San Salvador.** Se pueden hacer en cualquier orden, aunque el
 5 tiene más sentido después del 2.
 
 | # | Paso del taller | Ejercicio | Tiempo | Se comprueba con |
@@ -205,7 +205,7 @@ uv run pytest -m exercise -k ex5
 ```
 
 **Pruébalo de verdad:** con el ejercicio 2 hecho, levanta el Simulator y el
-Planner en modo Equipo completo y envía el pedido de ejemplo de San Pedro Sula.
+Planner en modo Equipo completo y envía el pedido de ejemplo de San Salvador.
 Compara con lo que pasaba antes de los ejercicios:
 
 - ¿El plan incluye ahora un protocolo de calor?

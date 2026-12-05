@@ -1,7 +1,7 @@
 """Try the route tool for one city, without calling any model.
 
 Usage:
-    uv run python scripts/try_route.py "San Pedro Sula"
+    uv run python scripts/try_route.py "San Salvador"
     uv run python scripts/try_route.py "Tegucigalpa, Honduras" --theme fast
 
 Prints how the city was resolved and the route numbers, and saves the
@@ -29,7 +29,7 @@ def load_route_tools():
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Try plan_marathon_route for one city")
-    parser.add_argument("city", help='City name, e.g. "San Pedro Sula"')
+    parser.add_argument("city", help='City name, e.g. "San Salvador"')
     parser.add_argument("--theme", default="scenic", choices=["scenic", "fast"])
     parser.add_argument("--out", default="route.geojson", help="Where to save the GeoJSON")
     args = parser.parse_args()

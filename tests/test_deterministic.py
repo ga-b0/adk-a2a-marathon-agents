@@ -50,7 +50,7 @@ async def test_evaluate_plan_heuristic_fallback(monkeypatch):
     from src.planner_agent.evaluator.tools import evaluate_plan
 
     plan = (ROOT / "examples/sample_plan.md").read_text()
-    result = await evaluate_plan(json.dumps({"user_intent": "Scenic San Pedro Sula marathon", "proposed_plan": plan}))
+    result = await evaluate_plan(json.dumps({"user_intent": "Scenic San Salvador marathon", "proposed_plan": plan}))
     assert result["eval_method"] == "heuristic"
     assert set(result["scores"]) == {
         "safety_compliance", "community_impact", "logistics_completeness",
@@ -146,7 +146,7 @@ def test_unknown_city_is_flagged_not_hidden():
     assert not known["summary"].startswith("WARNING")
 
 
-SPANISH_PLAN = """Plan de la maratón de San Pedro Sula: ruta de 42.195 km con línea de salida
+SPANISH_PLAN = """Plan de la maratón de San Salvador: ruta de 42.195 km con línea de salida
 y línea de meta en el Parque Central. Estaciones de agua cada 2.5 km, carpas médicas y
 primeros auxilios, cronometraje con chip, carriles de emergencia para ambulancias.
 Presupuesto USD 1.5M, cronograma del día de la carrera y protocolo de calor."""
@@ -170,8 +170,8 @@ def test_distance_check_understands_kilometros():
 
 def test_route_lists_station_km_marks_and_accepts_a_water_interval():
     tools = _load_route_tools()
-    normal = tools.plan_marathon_route("San Pedro Sula")
-    hot = tools.plan_marathon_route("San Pedro Sula", water_interval_km=2.5)
+    normal = tools.plan_marathon_route("San Salvador")
+    hot = tools.plan_marathon_route("San Salvador", water_interval_km=2.5)
     assert normal["water_station_km"][:2] == [5.0, 10.0]
     assert len(normal["water_station_km"]) == normal["water_stations"]
     assert len(hot["water_station_km"]) > len(normal["water_station_km"])

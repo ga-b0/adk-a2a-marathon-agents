@@ -56,7 +56,7 @@ CITY_ALIASES: dict[str, str] = {
     "nyc": "new york",
     "new york city": "new york",
 }
-DEFAULT_CITY = "san pedro sula"
+DEFAULT_CITY = "san salvador"
 DEFAULT_CENTER = CITY_CENTERS[DEFAULT_CITY]
 
 
@@ -69,7 +69,7 @@ def _normalize(text: str) -> str:
 def resolve_city(city: str) -> tuple[str | None, tuple[float, float]]:
     """Find a known city inside free text the model may produce.
 
-    Accepts "San Pedro Sula", "san pedro sula, Honduras", "SPS", "Bogotá"...
+    Accepts "San Salvador", "san salvador, El Salvador", "SPS", "Bogotá"...
     Returns (matched_city or None, center).
     """
     norm = _normalize(city or "")
@@ -194,7 +194,7 @@ def plan_marathon_route(
     """Generate a certified 42.195 km (26.2 mi) marathon loop as GeoJSON.
 
     Args:
-        city: City where the marathon takes place (e.g. "San Pedro Sula").
+        city: City where the marathon takes place (e.g. "San Salvador").
         landmarks: Ordered landmark names the route should pass (optional).
         theme: "scenic" (wider loop past landmarks) or "fast" (compact, flatter loop).
         start_lat: Optional latitude of the start/finish line.
@@ -294,7 +294,7 @@ def plan_marathon_route(
         # Never pretend: say the geometry is a placeholder for this city.
         summary = (
             f"WARNING: '{city}' is not in the built-in city list, so the GeoJSON is drawn "
-            f"around a placeholder center (San Pedro Sula). Tell the user, or call again "
+            f"around a placeholder center (San Salvador). Tell the user, or call again "
             f"with start_lat/start_lng. " + summary
         )
 
