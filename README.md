@@ -415,6 +415,11 @@ presupuesto y el plan completo, el perfil de altimetría, Street View al hacer
 clic y una simulación de corredores. Para la ciudad fotorrealista en 3D pega un
 token gratis de [Cesium ion](https://ion.cesium.com/tokens) en «Tokens».
 
+**Pedir planes desde el visor:** en la pestaña 3 usa
+`uv run python scripts/viewer_server.py` en vez de `http.server`. Sirve el mismo
+visor y le agrega la caja «Pedir un plan» (llama al Planner como `send_request.py`)
+y el botón «Publicar». En GitHub Pages esa caja no aparece.
+
 El visor local se actualiza solo con cada pedido. Para que una ciudad aparezca
 también en el visor público (GitHub Pages, workflow `viewer-pages`), publícala:
 `uv run python scripts/publish_route.py "Tegucigalpa" --push`. Copia la ruta y el

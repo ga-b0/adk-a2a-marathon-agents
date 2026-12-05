@@ -102,3 +102,9 @@ footer { margin-top: 20px; }
 .plan ul { padding-left: 18px; margin: 4px 0; }
 .plan table { border-collapse: collapse; font-size: 12px; margin: 6px 0; }
 .plan td, .plan th { border: 1px solid var(--line); padding: 3px 6px; vertical-align: top; }
+
+textarea { width: 100%; font: inherit; font-size: 13px; color: var(--text); background: #222938; border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; resize: vertical; }
+#ask { margin-top: 12px; }
+#publish-out { white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow-y: auto; color: var(--muted); margin: 0; }
+button:disabled { opacity: .55; cursor: wait; }

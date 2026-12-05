@@ -19,6 +19,22 @@
 
     <section id="stats" class="stats" aria-live="polite"></section>
 
+    <!-- Only with scripts/viewer_server.py (local / Cloud Shell), not on GitHub Pages. -->
+    <section id="ask" hidden>
+      <h2>Pedir un plan</h2>
+      <textarea id="ask-prompt" rows="4" aria-label="Pedido para el Planner"
+        placeholder="Planifica una maratón rápida en Tegucigalpa para 8,000 corredores en marzo, presupuesto USD 1M. Que pase por la Catedral de Tegucigalpa y el Boulevard Morazán"></textarea>
+      <div class="buttons">
+        <button id="ask-send" type="button" class="primary">Enviar al Planner</button>
+      </div>
+      <p id="ask-status" class="small muted" aria-live="polite"></p>
+      <div id="publish-box" hidden>
+        <label>Publicar en GitHub Pages como<input id="publish-city" type="text"></label>
+        <div class="buttons"><button id="publish-btn" type="button">Publicar</button></div>
+        <pre id="publish-out" class="small"></pre>
+      </div>
+    </section>
+
     <section>
       <h2>Ciudad</h2>
       <label class="row">

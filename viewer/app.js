@@ -996,8 +996,88 @@
     location.search = params.toString();
   });
 
+  // ---------------------------------------------------------------- ask the Planner
+  // With scripts/viewer_server.py (local / Cloud Shell) the page can send the
+  // request itself, like send_request.py --save-geojson. On GitHub Pages there
+  // is no api/status, so the box stays hidden.
+  let apiJobState = null;
+  async function apiStatus() {
+    try {
+      const res = await fetch("api/status", { cache: "no-store" });
+      if (!res.ok) return null;
+      const s = await res.json();
+      return s && s.available ? s : null;
+    } catch { return null; }
+  }
+  const cityName = () => (route ? route.name.replace(/\s*Marathon route$/i, "").split(",")[0].trim() : "");
+  function showApi(s) {
+    const job = s.job, status = $("ask-status");
+    $("ask-send").disabled = job.state === "running";
+    $("ask-send").textContent = job.state === "running" ? "Trabajando…" : "Enviar al Planner";
+    if (job.state === "running") {
+      status.textContent = `El Planner está trabajando… ${job.elapsed_s || 0} s (tarda 1–3 min: diseña, evalúa y simula).`;
+    } else if (job.state === "done") {
+      status.textContent = `✔ Listo en ${job.elapsed_s} s. ${job.message} El visor ya muestra la nueva ruta.`;
+    } else if (job.state === "error") {
+      status.textContent = `✗ ${job.message}`;
+    } else {
+      status.textContent = "Escribe ciudad, corredores, presupuesto y lugares. Al terminar, el visor cambia solo a la nueva ruta.";
+    }
+    // Finished while a fixed (published / sample) route is on screen: switch to the live one.
+    if (apiJobState === "running" && job.state === "done" && params.get("route")) {
+      params.delete("route"); params.delete("plan");
+      location.search = params.toString();
+    }
+    apiJobState = job.state;
+
+    const pub = s.publish;
+    $("publish-box").hidden = currentRouteUrl !== "data/route.geojson";
+    if (!$("publish-city").value) $("publish-city").value = cityName();
+    $("publish-btn").disabled = pub.state === "running";
+    let out = "";
+    if (pub.state === "running") out = `Publicando ${pub.city}…`;
+    else if (pub.state === "done") out = `✔ ${pub.city} publicada. En 1–2 min sale en GitHub Pages.\n${pub.output || ""}`;
+    else if (pub.state === "error") {
+      out = `✗ No se pudo publicar.\n${pub.output || ""}`;
+      if (/Author identity|user\.email/i.test(pub.output || "")) out += "\n→ En la terminal: git config --global user.name \"Tu nombre\" y git config --global user.email \"tu@correo\".";
+      if (/Username|Authentication|could not read|403/i.test(pub.output || "")) out += "\n→ Git no tiene credenciales: corre una vez scripts/publish_route.py \"Ciudad\" --push en la terminal y entra con tu token de GitHub.";
+    }
+    $("publish-out").textContent = out;
+  }
+  async function apiTick() {
+    const s = await apiStatus();
+    if (s) showApi(s);
+  }
+  $("ask-send").addEventListener("click", async () => {
+    const prompt = $("ask-prompt").value.trim();
+    if (!prompt) { $("ask-status").textContent = "Escribe primero el pedido."; $("ask-prompt").focus(); return; }
+    try {
+      const res = await fetch("api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) });
+      const body = await res.json();
+      if (!res.ok) { $("ask-status").textContent = `✗ ${body.error}`; return; }
+      $("publish-city").value = "";
+      showApi(body);
+    } catch (err) {
+      $("ask-status").textContent = `✗ No se pudo enviar: ${err.message || err}`;
+    }
+  });
+  $("publish-btn").addEventListener("click", async () => {
+    const city = $("publish-city").value.trim() || cityName();
+    const res = await fetch("api/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ city }) });
+    const body = await res.json();
+    $("publish-out").textContent = res.ok ? `Publicando ${city}…` : `✗ ${body.error}`;
+  });
+  async function setupAsk() {
+    const s = await apiStatus();
+    if (!s) return;
+    $("ask").hidden = false;
+    showApi(s);
+    setInterval(apiTick, 3000);
+  }
+
   // ---------------------------------------------------------------- go
   setupScene();
+  setupAsk();
   loadPublished().then(loadInitial).then(loadPlan).then(() => setInterval(poll, 3000));
   window.maratonViewer = { viewer, get route() { return route; }, sim }; // handy in the console
 })();
