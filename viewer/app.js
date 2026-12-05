@@ -1069,8 +1069,15 @@
   });
   async function setupAsk() {
     const s = await apiStatus();
-    if (!s) return;
     $("ask").hidden = false;
+    if (!s) {
+      // Public / static copy (GitHub Pages): it cannot run anything, say where requests are made.
+      for (const id of ["ask-prompt", "ask-send", "publish-box"]) $(id).hidden = true;
+      $("ask-send").parentElement.hidden = true;
+      $("ask-status").textContent = "Esta copia es solo para ver las ciudades publicadas. Los planes se piden " +
+        "desde el visor de Cloud Shell (scripts/viewer_server.py → Web Preview, puerto 8080) y se suben con «Publicar».";
+      return;
+    }
     showApi(s);
     setInterval(apiTick, 3000);
   }
