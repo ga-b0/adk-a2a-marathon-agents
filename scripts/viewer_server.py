@@ -181,9 +181,15 @@ class Handler(SimpleHTTPRequestHandler):
         else:
             self._json(404, {"error": "unknown endpoint"})
 
-    def log_message(self, fmt, *args):  # keep the console for the API, not every tile request
-        if "/api/" in (args[0] if args else "") and "/api/status" not in args[0]:
-            super().log_message(fmt, *args)
+    def log_message(self, fmt, *args):
+        # Only log API calls (not every file, 404 or the status polling). args are
+        # not always strings (log_error passes an HTTPStatus), so format first.
+        try:
+            line = fmt % args
+        except (TypeError, ValueError):
+            return
+        if "/api/" in line and "/api/status" not in line:
+            super().log_message("%s", line)
 
 
 def main() -> int:
