@@ -134,20 +134,17 @@ def main() -> int:
         out = pathlib.Path(args.save_geojson)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(route, ensure_ascii=False), encoding="utf-8")
-        print(f"
-✔ Route GeoJSON ({len(route.get('features', []))} features) saved to {out}")
+        print(f"\n✔ Route GeoJSON ({len(route.get('features', []))} features) saved to {out}")
         plan_text = extract_text(result)
         if plan_text:  # the 3D viewer shows it as a HUD next to the route
             plan_out = out.with_name("plan.md")
             plan_out.write_text(plan_text, encoding="utf-8")
             print(f"✔ Plan text saved to {plan_out}")
     elif route:
-        print("
-(The response includes the route GeoJSON: add --save-geojson viewer/data/route.geojson "
+        print("\n(The response includes the route GeoJSON: add --save-geojson viewer/data/route.geojson "
               "to open it in the 3D viewer.)")
     elif args.save_geojson:
-        print("
-! The response has no marathon_route artifact, so no GeoJSON was saved.")
+        print("\n! The response has no marathon_route artifact, so no GeoJSON was saved.")
     return 0 if state in ("completed", "n/a") else 1
 
 
